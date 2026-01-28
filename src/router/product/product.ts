@@ -1,14 +1,15 @@
 import { Router } from "express";
-import * as productController from "../../controllers/product-controller";
-import { authentication } from "../../middlewares/authtentication";
-import multer from "../../middlewares/multer";
+import * as ProductController from "../../controllers/product-controller";
+import { authentication } from "../../middlewares/authentication";
 
-const productRouter = Router();
+const router = Router();
 
-productRouter.get('/get-all', productController.GetAllProduct);
-productRouter.get('/get-by-id/:id', productController.GetProductById);
-productRouter.post('/create', authentication, multer.single("image"), productController.CreateProduct);
-productRouter.put("/update/:id", authentication, multer.single("image"), productController.UpdateProduct);
-productRouter.delete("/delete/:id",  productController.DeleteProduct);
+router.get("/all", ProductController.getProducts);
+router.get("/my-product", authentication, ProductController.getMyProduct);
+router.get("/:id", ProductController.getProduct);
 
-export default productRouter;
+router.post("/create", authentication, ProductController.createProduct);
+router.put("/update/:id", authentication, ProductController.updateProduct);
+router.delete("/delete/:id", authentication, ProductController.deleteProduct);
+
+export default router;

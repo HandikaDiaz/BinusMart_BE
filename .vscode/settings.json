@@ -1,0 +1,5 @@
+{
+    "prisma.pinToPrisma6": true,
+    "npm.packageManager": "auto",
+    "typescript.preferences.importModuleSpecifier": "relative"
+}

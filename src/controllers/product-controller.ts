@@ -1,81 +1,81 @@
-import { Response } from 'express'
-import * as productService from '../services/product-service'
-import { CustomRequest } from '../libs/custom-request'
-import uploader from '../libs/cloudinary'
+import { Response } from "express";
+import * as ProductService from "../services/product-service";
+import { CustomRequest } from "../libs/custom-request";
 
-export async function GetAllProduct(req: CustomRequest, res: Response) {
+export async function getProducts(req: CustomRequest, res: Response) {
     try {
-        const products = await productService.getAllProduct()
-        res.json(products)
-    } catch (error) {
-        console.log(error)
-        const err = error as Error
-        res.status(500).json({
-            message: err.message
-        })
+        const products = await ProductService.getAllProducts();
+        res.json({
+            success: true,
+            data: products
+        });
+    } catch (err: any) {
+        res.status(500).json({ success: false, message: err.message });
     }
 }
 
-export async function GetProductById(req: CustomRequest, res: Response) {
+export async function getProduct(req: CustomRequest, res: Response) {
     try {
-        const id = parseInt(req.params.id)
-        const product = await productService.getProductById(id)
-        res.json(product)
-    } catch (error) {
-        console.log(error)
-        const err = error as Error
-        res.status(500).json({
-            message: err.message
-        })
+        const product = await ProductService.getProductById(req.params.id);
+        res.json({
+            success: true,
+            data: product
+        });
+    } catch (err: any) {
+        res.status(404).json({ success: false, message: err.message });
     }
 }
 
-export async function CreateProduct(req: CustomRequest, res: Response) {
+export async function getMyProduct(req: CustomRequest, res: Response) {
     try {
-        const body = req.body
-        if (req.file) {
-            body.image = await uploader(req.file)
-        }
-        const product = await productService.createProduct(body, req.user.id)
-        res.json(product)
-    } catch (error) {
-        console.log(error)
-        const err = error as Error
-        res.status(500).json({
-            message: err.message
-        })
+        const product = await ProductService.getProductByUserId(req.user?.id);
+        res.json({
+            success: true,
+            data: product
+        });
+    } catch (err: any) {
+        res.status(404).json({ success: false, message: err.message });
     }
 }
 
-export async function UpdateProduct(req: CustomRequest, res: Response) {
+export async function createProduct(req: CustomRequest, res: Response) {
     try {
-        const body = req.body
-        const user = req.user.id
-        const id = parseInt(req.params.id)
-        if (req.file) {
-            body.image = await uploader(req.file)
-        }
-        const product = await productService.updateProduct(body, user, id)
-        res.json(product)
-    } catch (error) {
-        console.log(error)
-        const err = error as Error
-        res.status(500).json({
-            message: err.message
-        })
+        const sellerId = req.user?.id;
+        const product = await ProductService.createProduct(req.body, sellerId);
+        res.status(201).json({
+            success: true,
+            data: product
+        });
+    } catch (err: any) {
+        res.status(400).json({ success: false, message: err.message });
     }
 }
 
-export async function DeleteProduct(req: CustomRequest, res: Response) {
+export async function updateProduct(req: CustomRequest, res: Response) {
     try {
-        const id = parseInt(req.params.id)
-        const product = await productService.deleteProduct(id)
-        res.json(product)
-    } catch (error) {
-        console.log(error)
-        const err = error as Error
-        res.status(500).json({
-            message: err.message
-        })
+        const sellerId = req.user?.id;
+        const product = await ProductService.updateProduct(
+            req.params.id,
+            req.body,
+            sellerId
+        );
+        res.status(201).json({
+            success: true,
+            data: product
+        });
+    } catch (err: any) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+}
+
+export async function deleteProduct(req: CustomRequest, res: Response) {
+    try {
+        await ProductService.deleteProduct(req.params.id, req?.user.id);
+        res.status(201).json({
+            success: true,
+            message: "Product deleted successfully"
+        });
+    } catch (err: any) {
+        res.status(404).json({ success: false, message: err.message });
     }
 }

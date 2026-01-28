@@ -1,5 +1,4 @@
-import { LoginDto } from "../dto/login-dto";
-import { RegisterDto } from "../dto/register-dto";
+import { LoginDto, RegisterDto } from "../dto/auth-dto";
 import * as authRepo from "../repositories/auth-repo";
 import * as bcrypt from 'bcrypt';
 import * as jwt from 'jsonwebtoken'
@@ -12,11 +11,11 @@ export async function register(data: RegisterDto) {
 
     const salt = 10
     const hashedPassword = await bcrypt.hash(data.password, salt)
-    const username = data.email.split('@')[0];
+    const name = data.email.split('@')[0];
     const createUser = await authRepo.createUser({
         ...data,
         password: hashedPassword,
-        username
+        name
     })
     const { password, ...result } = createUser
     const token = jwt.sign(

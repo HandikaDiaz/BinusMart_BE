@@ -6,53 +6,246 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id Int @id @default(autoincrement())
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  email    String @unique
-  password String
+  products Product[]
+  reviews  Review[]
+  cart     Cart[]
+  wishlist Wishlist?
 
-  profile Profile?
-  product Product[]
-
-  @@map("user")
-}
-
-model Profile {
-  id Int @id @default(autoincrement())
-
-  username String
-  fullname String
-  gender   Gender
-  image    String
-
-  userId Int
-  user   User @relation(references: [id], fields: [userId], onDelete: Cascade)
-
-  @@unique([userId])
-  @@map("profile")
+  @@map("users")
 }
 
 model Product {
-  id Int @id @default(autoincrement())
+  id String @id @default(auto()) @map("_id") @db.ObjectId
 
-  productName String
-  amount      Int
-  description String
-  image       String
+  // Basic Information
+  productName      String
+  fullDescription  String
+  image            Image[]
+  shortDescription String?
 
-  userId Int
-  user   User @relation(references: [id], fields: [userId], onDelete: Cascade)
+  category Category
 
-  @@map("product")
+  length        Float?
+  width         Float?
+  height        Float?
+  dimensionUnit DimensionUnit @default(CM)
+
+  weight     Float?
+  weightUnit WeightUnit @default(KG)
+
+  material String?
+
+  warrantyPeriod Int?
+  warrantyType   TypeWarranty?
+  warrantyDetail String?
+
+  // Variants
+  variants Variants[]
+
+  // Specifications
+  specifications Specifications[]
+
+  // Review
+  reviews Review[]
+
+  // SEO Optimization
+  metaTitle       String?
+  metaDescription String?
+  tag             String[]
+
+  isActive   Boolean @default(true)
+  isFeatured Boolean @default(true)
+
+  sellerId String @db.ObjectId
+  seller   User   @relation(fields: [sellerId], references: [id])
+
+  carts         Cart[]
+  wishlistItems WishlistItem[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime? @default(now())
+
+  @@map("products")
 }
 
-enum Gender {
-  MALE
-  FEMALE
+model Variants {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  variantName String
+  price       Float
+  stock       Int
+  SKU         String
+  color       String
+  size        String
+  isPrimary   Boolean @default(false)
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  productId String  @db.ObjectId
+  product   Product @relation(fields: [productId], references: [id])
+
+  carts         Cart[]
+  wishlistItems WishlistItem[]
+
+  @@map("variants")
+}
+
+model Specifications {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  specificationName   String
+  specificationDetail String
+
+  productId String  @db.ObjectId
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@map("specifications")
+}
+
+model Review {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  comment String?
+  rating  Int?
+
+  productId String?  @db.ObjectId
+  product   Product? @relation(fields: [productId], references: [id])
+
+  userId String? @db.ObjectId
+  user   User?   @relation(fields: [userId], references: [id])
+
+  helpfulCount Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("reviews")
+}
+
+model Image {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  url       String
+  isPrimary Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product   Product? @relation(fields: [productId], references: [id])
+  productId String?  @db.ObjectId
+
+  @@map("image")
+}
+
+model Cart {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  quantity Int        @default(1)
+  status   CartStatus @default(PENDING)
+
+  user   User?   @relation(fields: [userId], references: [id])
+  userId String? @db.ObjectId
+
+  product   Product? @relation(fields: [productId], references: [id])
+  productId String?  @db.ObjectId
+
+  variantsId String   @db.ObjectId
+  variant    Variants @relation(fields: [variantsId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("cart")
+}
+
+model Wishlist {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @db.ObjectId
+
+  items WishlistItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId])
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  wishlist   Wishlist @relation(fields: [wishlistId], references: [id])
+  wishlistId String   @db.ObjectId
+
+  product   Product @relation(fields: [productId], references: [id])
+  productId String  @db.ObjectId
+
+  variant   Variants? @relation(fields: [variantId], references: [id])
+  variantId String?   @db.ObjectId
+
+  addedAt DateTime @default(now())
+
+  @@unique([wishlistId, productId, variantId])
+  @@map("wishlist_items")
+}
+
+enum Role {
+  USER
+  ADMIN
+  SELLER
+}
+
+enum Category {
+  ELECTRONICS
+  FASHION
+  HOME
+  BOOKS
+  SPORTS
+  OTHER
+}
+
+enum DimensionUnit {
+  CM
+  MM
+  INCH
+  M
+}
+
+enum WeightUnit {
+  KG
+  G
+  LB
+}
+
+enum TypeWarranty {
+  MANUFACTURER
+  LIMITED
+  SELLER
+  INTERNATIONAL
+}
+
+enum CartStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELED
 }

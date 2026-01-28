@@ -5,6 +5,7 @@ import { CustomRequest } from '../libs/custom-request';
 export const authentication = (req: CustomRequest, res: Response, next: NextFunction) => {
     try {
         const authorization = req.headers.authorization;
+        
         if (!authorization) {
             res.status(401).json({ message: "Unauthorized" });
             return;

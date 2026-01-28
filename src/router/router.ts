@@ -1,12 +1,14 @@
 import { Router } from "express";
-import authRouter from "./auth/auth";
+import authRouter from "./auth/auth-route";
 import productRouter from "./product/product";
-import profileRouter from "./profile/profile";
+import cartRouter from "./cart/cart-route";
+import paymentRouter from "./payment/payment-route";
 
 const router = Router();
 
 router.use('/auth', authRouter)
-router.use('/profile', profileRouter)
-router.use('/product', productRouter)
+router.use("/product", productRouter);
+router.use("/cart", cartRouter);
+router.use("/payment", paymentRouter);
 
 export default router;
