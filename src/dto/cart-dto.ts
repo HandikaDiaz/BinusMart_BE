@@ -14,6 +14,7 @@ export enum CartStatusDto {
 };
 
 export interface PaymentCartItemDetailDto {
+    variantId: string;
     name: string;
     quantity: number;
     price: number;

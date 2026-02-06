@@ -1,7 +1,7 @@
 import * as paymentRepository from "../repositories/payment-repo";
 import { PaymentCartItemDetailDto } from "../dto/cart-dto";
 
-export async function initialPayment(totalAmount: number, cart: PaymentCartItemDetailDto[], platform: 'web' | 'mobile' = 'web') {
+export async function initialPayment(totalAmount: number, cart: PaymentCartItemDetailDto[]) {
     if (!cart || cart.length === 0) {
         throw new Error("Cart is empty");
     }
@@ -27,6 +27,7 @@ export async function initialPayment(totalAmount: number, cart: PaymentCartItemD
 
     const itemDetails = [
         ...cart.map((item) => ({
+            variantId: item.variantId,
             name: item.name.substring(0, 50),
             price: item.price,
             quantity: item.quantity,
@@ -56,38 +57,17 @@ export async function initialPayment(totalAmount: number, cart: PaymentCartItemD
             Difference: ${totalAmount - itemDetailsTotal}`);
     }
 
-    let redirectUrl = "";
-    const env = process.env.NODE_ENV || 'development';
-    if (platform === 'mobile') {
-        if (env === 'production') {
-            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_PRODUCTION_MOBILE ||
-                'marketplacemobile://payment/callback';
-        } else {
-            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_MOBILE ||
-                'marketplacemobile://payment/callback';
-        }
-    } else {
-        if (env === 'production') {
-            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_PRODUCTION_WEB ||
-                'https://yourdomain.com/cart';
-        } else {
-            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_WEB ||
-                'http://localhost:5173/cart';
-        }
-    }
-
     const params = {
         transaction_details: {
             order_id: `order-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             gross_amount: totalAmount,
         },
         item_details: itemDetails,
-        callbacks: {
-            finish: redirectUrl,
-            error: redirectUrl,
-            pending: redirectUrl
-        },
     };
 
     return await paymentRepository.createTransaction(params);
+}
+
+export async function reduceStockAfterPayment(variantId: string, quantity: number) {
+    return await paymentRepository.reduceQuantity(variantId, quantity);
 }
