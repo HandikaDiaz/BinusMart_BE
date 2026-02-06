@@ -1,7 +1,7 @@
 import * as paymentRepository from "../repositories/payment-repo";
 import { PaymentCartItemDetailDto } from "../dto/cart-dto";
 
-export async function initialPayment(totalAmount: number, cart: PaymentCartItemDetailDto[]) {
+export async function initialPayment(totalAmount: number, cart: PaymentCartItemDetailDto[], platform: 'web' | 'mobile' = 'web') {
     if (!cart || cart.length === 0) {
         throw new Error("Cart is empty");
     }
@@ -56,6 +56,26 @@ export async function initialPayment(totalAmount: number, cart: PaymentCartItemD
             Difference: ${totalAmount - itemDetailsTotal}`);
     }
 
+    let redirectUrl = "";
+    const env = process.env.NODE_ENV || 'development';
+    if (platform === 'mobile') {
+        if (env === 'production') {
+            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_PRODUCTION_MOBILE ||
+                'marketplacemobile://payment/callback';
+        } else {
+            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_MOBILE ||
+                'marketplacemobile://payment/callback';
+        }
+    } else {
+        if (env === 'production') {
+            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_PRODUCTION_WEB ||
+                'https://yourdomain.com/cart';
+        } else {
+            redirectUrl = process.env.MIDTRANS_REDIRECT_URL_WEB ||
+                'http://localhost:5173/cart';
+        }
+    }
+
     const params = {
         transaction_details: {
             order_id: `order-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -63,7 +83,9 @@ export async function initialPayment(totalAmount: number, cart: PaymentCartItemD
         },
         item_details: itemDetails,
         callbacks: {
-            finish: process.env.MIDTRANS_REDIRECT_URL
+            finish: redirectUrl,
+            error: redirectUrl,
+            pending: redirectUrl
         },
     };
 

@@ -4,8 +4,8 @@ import * as paymentService from "../services/payment-service";
 
 export async function createPayment(req: CustomRequest, res: Response) {
     try {
-        const { totalAmount, cart } = req.body;
-        const result = await paymentService.initialPayment(totalAmount, cart);
+        const { totalAmount, cart, platform } = req.body;
+        const result = await paymentService.initialPayment(totalAmount, cart, platform);
         res.json({
             success: true,
             data: result
